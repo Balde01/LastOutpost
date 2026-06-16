@@ -66,6 +66,10 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+        {
+            return;
+        }
         if (!_playerMovementEnabled)
         {
             _moveDirection = Vector3.zero;
@@ -78,6 +82,10 @@ public class PlayerController : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameState.Playing)
+        {
+            return;
+        }
         if (!_playerMovementEnabled)
         {
             StopRigidbodyMovement();
@@ -93,8 +101,8 @@ public class PlayerController : MonoBehaviour
         float horizontal = 0f;
         float vertical = 0f;
 
-        if (Input.GetKey(KeyCode.LeftArrow)) horizontal = -1f;
-        else if (Input.GetKey(KeyCode.RightArrow)) horizontal = 1f;
+        //if (Input.GetKey(KeyCode.LeftArrow)) horizontal = -1f;
+        //else if (Input.GetKey(KeyCode.RightArrow)) horizontal = 1f;
 
         if (Input.GetKey(KeyCode.UpArrow)) vertical = 1f;
         else if (Input.GetKey(KeyCode.DownArrow)) vertical = -1f;
@@ -156,8 +164,6 @@ public class PlayerController : MonoBehaviour
         _playerMovementEnabled = false;
 
         _rigidbody.isKinematic = true;
-        _rigidbody.linearVelocity = Vector3.zero;
-        _rigidbody.angularVelocity = Vector3.zero;
 
         if (_navMeshAgent != null)
         {

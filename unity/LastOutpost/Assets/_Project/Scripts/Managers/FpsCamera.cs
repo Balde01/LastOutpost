@@ -5,19 +5,12 @@ using UnityEngine;
 public class FpsCamera : MonoBehaviour
 {
     [Foldout("References"), SerializeField] private Transform _playerRoot;
-    [Foldout("References"), SerializeField] private Animator _animator;
     [Foldout("References"), SerializeField] private CinemachineCamera _cinemachineCamera;
     [Foldout("References"), SerializeField] private CinemachineThirdPersonFollow _thirdPersonFollow;
     [Foldout("References"), SerializeField] private IntroManager _introManager;
+    [Foldout("References"), SerializeField] private GameObject _crosshair;
 
     [Foldout("Look - Horizontal"), SerializeField] private float _mouseSensitivityX = 120f;
-
-    [Foldout("Look - Up Down Animator"), SerializeField] private string _upDownRatioParameterName = "UpDownRatio";
-    [Foldout("Look - Up Down Animator"), SerializeField] private float _scrollSensitivity = 0.25f;
-    [Foldout("Look - Up Down Animator"), SerializeField] private float _minUpDownRatio = 0f;
-    [Foldout("Look - Up Down Animator"), SerializeField] private float _neutralUpDownRatio = 0.4f;
-    [Foldout("Look - Up Down Animator"), SerializeField] private float _maxUpDownRatio = 1f;
-    [Foldout("Look - Up Down Animator"), SerializeField] private float _animatorDampTime = 0.08f;
 
     [Foldout("Normal Camera"), SerializeField] private Vector3 _normalShoulderOffset = new(-1.14f, -0.5f, -0.71f);
     [Foldout("Normal Camera"), SerializeField] private float _normalVerticalArmLength = 1f;
@@ -32,7 +25,6 @@ public class FpsCamera : MonoBehaviour
     [Foldout("Tween"), SerializeField] private float _cameraTweenDuration = 0.2f;
 
     private float _yaw;
-    private float _upDownRatio;
 
     private bool _inputEnabled;
     private bool _isAiming;
@@ -67,7 +59,6 @@ public class FpsCamera : MonoBehaviour
         }
 
         _yaw = _playerRoot.eulerAngles.y;
-        _upDownRatio = _neutralUpDownRatio;
 
         ApplyCameraInstant(
             _normalShoulderOffset,
@@ -76,30 +67,29 @@ public class FpsCamera : MonoBehaviour
             _normalFieldOfView
         );
 
-        SetAnimatorUpDownRatio(_upDownRatio);
-
+        SetCrosshairVisible(false);
         DisableInput();
     }
 
     private void Update()
     {
-        if (!_inputEnabled || _isMenuOpen)
+        if (!CanReceiveGameplayInput())
         {
             return;
         }
 
         HandleAimInput();
-        HandleLookInput();
+        HandleHorizontalLookInput();
     }
 
     private bool ValidateReferences()
     {
         return ValidatorReferences.Validate(this,
             (_playerRoot, nameof(_playerRoot)),
-            (_animator, nameof(_animator)),
             (_cinemachineCamera, nameof(_cinemachineCamera)),
             (_thirdPersonFollow, nameof(_thirdPersonFollow)),
-            (_introManager, nameof(_introManager))
+            (_introManager, nameof(_introManager)),
+            (_crosshair, nameof(_crosshair))
         );
     }
 
@@ -107,70 +97,53 @@ public class FpsCamera : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(1))
         {
-            _isAiming = true;
-
-            TweenCamera(
-                _aimShoulderOffset,
-                _aimVerticalArmLength,
-                _aimCameraDistance,
-                _aimFieldOfView
-            );
+            EnterAimMode();
         }
 
         if (Input.GetMouseButtonUp(1))
         {
-            _isAiming = false;
-
-            TweenCamera(
-                _normalShoulderOffset,
-                _normalVerticalArmLength,
-                _normalCameraDistance,
-                _normalFieldOfView
-            );
+            ExitAimMode();
         }
     }
 
-    private void HandleLookInput()
+    private void EnterAimMode()
+    {
+        _isAiming = true;
+
+        TweenCamera(
+            _aimShoulderOffset,
+            _aimVerticalArmLength,
+            _aimCameraDistance,
+            _aimFieldOfView
+        );
+
+        SetCrosshairVisible(true);
+    }
+
+    private void ExitAimMode()
+    {
+        _isAiming = false;
+
+        TweenCamera(
+            _normalShoulderOffset,
+            _normalVerticalArmLength,
+            _normalCameraDistance,
+            _normalFieldOfView
+        );
+
+        SetCrosshairVisible(false);
+    }
+
+    private void HandleHorizontalLookInput()
     {
         float mouseX = Input.GetAxis("Mouse X") * _mouseSensitivityX * Time.deltaTime;
-        float scroll = Input.mouseScrollDelta.y;
-
         RotatePlayerHorizontally(mouseX);
-        UpdateUpDownRatioWithScroll(scroll);
     }
 
     private void RotatePlayerHorizontally(float mouseX)
     {
         _yaw += mouseX;
         _playerRoot.rotation = Quaternion.Euler(0f, _yaw, 0f);
-    }
-
-    private void UpdateUpDownRatioWithScroll(float scroll)
-    {
-        if (Mathf.Abs(scroll) <= 0.01f)
-        {
-            return;
-        }
-
-        _upDownRatio += scroll * _scrollSensitivity;
-        _upDownRatio = Mathf.Clamp(_upDownRatio, _minUpDownRatio, _maxUpDownRatio);
-
-        SetAnimatorUpDownRatio(_upDownRatio);
-    }
-
-    private void SetAnimatorUpDownRatio(float value)
-    {
-        if (_animator == null)
-        {
-            return;
-        }
-
-        _animator.SetFloat(
-            _upDownRatioParameterName,
-            value,
-            _animatorDampTime,
-            Time.deltaTime
-        );
     }
 
     private void TweenCamera(
@@ -230,6 +203,14 @@ public class FpsCamera : MonoBehaviour
         _cameraTween = null;
     }
 
+    private void SetCrosshairVisible(bool visible)
+    {
+        if (_crosshair != null)
+        {
+            _crosshair.SetActive(visible);
+        }
+    }
+
     public void EnableInput()
     {
         _inputEnabled = true;
@@ -250,6 +231,7 @@ public class FpsCamera : MonoBehaviour
             _normalFieldOfView
         );
 
+        SetCrosshairVisible(false);
         UnlockCursor();
     }
 
@@ -293,6 +275,11 @@ public class FpsCamera : MonoBehaviour
         Cursor.visible = true;
     }
 
+    public bool CanReceiveGameplayInput()
+    {
+        return _inputEnabled && !_isMenuOpen;
+    }
+
     public bool IsAiming()
     {
         return _isAiming;
@@ -301,10 +288,5 @@ public class FpsCamera : MonoBehaviour
     public bool IsMenuOpen()
     {
         return _isMenuOpen;
-    }
-
-    public float GetUpDownRatio()
-    {
-        return _upDownRatio;
     }
 }

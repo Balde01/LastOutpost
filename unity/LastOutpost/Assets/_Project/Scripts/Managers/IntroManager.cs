@@ -69,7 +69,18 @@ public class IntroManager : MonoBehaviour
     private Action _onIntroComplete;
     private bool _isIntroRunning;
     private bool _timelineEventsRunning;
+    public static IntroManager Instance { get; private set; }
 
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Debug.LogError("[IntroManager] Multiple instances detected. There should only be one IntroManager in the scene.");
+            enabled = false;
+            return;
+        }
+        Instance = this;
+    }
     private void OnEnable()
     {
         if (_introUI != null)
@@ -356,7 +367,7 @@ public class IntroManager : MonoBehaviour
         {
             _gameNavMeshAgent.isStopped = true;
             _gameNavMeshAgent.ResetPath();
-            _gameNavMeshAgent.transform.LookAt(_introEndPosition);
+            FacePlayerTowardGameplayDirection();
         }
 
         if (_playerAnimator != null)
@@ -366,7 +377,25 @@ public class IntroManager : MonoBehaviour
 
         RestoreGameplayCamera();
         _introUI.ActiveHud(true);
+        _introUI.ActivePauseButton(true);
         _onIntroComplete?.Invoke();
+    }
+    private void FacePlayerTowardGameplayDirection()
+    {
+        if (_gameNavMeshAgent == null || _introEndPosition == null)
+        {
+            return;
+        }
+
+        Vector3 direction = _introEndPosition.position - _gameNavMeshAgent.transform.position;
+        direction.y = 0f;
+
+        if (direction.sqrMagnitude <= 0.01f)
+        {
+            return;
+        }
+
+        _gameNavMeshAgent.transform.rotation = Quaternion.LookRotation(direction);
     }
 
     public void RegisterOnIntroComplete(Action callback)
@@ -391,13 +420,25 @@ public class IntroManager : MonoBehaviour
         {
             return;
         }
-        _gameNavMeshAgent.Warp(_playerEndPosition.position);
+
+        _timelineEventsRunning = false;
+
+        if (_gameNavMeshAgent != null && _gameNavMeshAgent.enabled && _gameNavMeshAgent.isOnNavMesh)
+        {
+            _gameNavMeshAgent.Warp(_playerEndPosition.position);
+        }
+
         StopAllCoroutines();
+
         _introUI.ActiveSkipButton(false);
         _introUI.FadeFromBlack(0f);
+        _audioManager.StopFullIntro();
+
         TransitionToGameplay();
+
         _introUI.ActiveHud(true);
         _isIntroRunning = false;
+
         Debug.Log("[IntroManager] Intro sequence skipped, transitioned to gameplay.", this);
     }
 }

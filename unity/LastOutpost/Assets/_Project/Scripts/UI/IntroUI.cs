@@ -13,6 +13,7 @@ public class IntroUI : MonoBehaviour
     [Foldout("References"), SerializeField] private Image _initializingBackground;
     [Foldout("References"), SerializeField] private AudioManager _audioManager;
     [Foldout("References"), SerializeField] private GameObject _hudCanvas;
+    [Foldout("References"), SerializeField] private GameObject _pauseButton;
     [Foldout("References"), SerializeField] private Button _skipButton;
 
     [Foldout("Text"), SerializeField] private string _initializingMessage = "INITIALIZING...";
@@ -71,7 +72,8 @@ public class IntroUI : MonoBehaviour
             (_audioManager, nameof(_audioManager)),
             (_initializingBackground, nameof(_initializingBackground)),
             (_hudCanvas, nameof(_hudCanvas)),
-            (_skipButton, nameof(_skipButton))
+            (_skipButton, nameof(_skipButton)),
+            (_pauseButton, nameof(_pauseButton))
         );
     }
 
@@ -95,6 +97,7 @@ public class IntroUI : MonoBehaviour
 
         ActiveSkipButton(false);
         ActiveHud(false);
+        ActivePauseButton(false);
 
         SetFadeAlpha(1f);
     }
@@ -360,6 +363,14 @@ public class IntroUI : MonoBehaviour
         if (_hudCanvas != null)
         {
             _hudCanvas.SetActive(active);
+        }
+    }
+
+    public void ActivePauseButton(bool active)
+    {
+        if (_pauseButton != null)
+        {
+            _pauseButton.SetActive(active);
         }
     }
 }
